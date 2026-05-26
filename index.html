@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>📢 ChismesHub</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f9d1d1, #fbc2eb, #a6c1ee);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #444;
+            margin-bottom: 20px;
+        }
+        .formulario {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            max-width: 500px;
+            margin: 0 auto 30px auto;
+        }
+        textarea, input {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        button {
+            background: #ff7eb9;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: #ff4d6d;
+        }
+        .chisme {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+        .chisme small {
+            color: gray;
+            display: block;
+            margin-top: 5px;
+        }
+        .chisme img, .chisme video {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>📢 Chismes Anónimos</h1>
+
+    <div class="formulario">
+        <form id="formChisme">
+            <textarea id="textoChisme" placeholder="Escribe tu chisme aquí..."></textarea>
+            <input type="file" id="mediaChisme" accept="image/*,video/*">
+            <button type="submit">Agregar chisme</button>
+        </form>
+    </div>
+
+    <div id="listaChismes"></div>
+
+    <script>
+        function cargarChismes() {
+            let chismes = JSON.parse(localStorage.getItem("chismes")) || [];
+            let ahora = new Date();
+            chismes = chismes.filter(c => {
+                let fecha = new Date(c.fecha);
+                return (ahora - fecha) < (30 * 24 * 60 * 60 * 1000);
+            });
+            localStorage.setItem("chismes", JSON.stringify(chismes));
+            return chismes;
+        }
+
+        function mostrarChismes() {
+            let contenedor = document.getElementById("listaChismes");
+            contenedor.innerHTML = "";
+            let chismes = cargarChismes();
+
+            chismes.forEach(c => {
+                let div = document.createElement("div");
+                div.className = "chisme";
+                div.innerHTML = `
+                    <p>${c.texto}</p>
+                    <small>Publicado: ${new Date(c.fecha).toLocaleDateString()}</small>
+                `;
+                if (c.media) {
+                    if (c.media.startsWith("data:video")) {
+                        let video = document.createElement("video");
+                        video.src = c.media;
+                        video.controls = true;
+                        div.appendChild(video);
+                    } else {
+                        let img = document.createElement("img");
+                        img.src = c.media;
+                        div.appendChild(img);
+                    }
+                }
+                contenedor.appendChild(div);
+            });
+        }
+
+        document.getElementById("formChisme").addEventListener("submit", function(e) {
+            e.preventDefault();
+            let texto = document.getElementById("textoChisme").value.trim();
+            let archivo = document.getElementById("mediaChisme").files[0];
+
+            if (texto || archivo) {
+                let chismes = cargarChismes();
+                let nuevoChisme = { texto: texto, fecha: new Date().toISOString() };
+
+                if (archivo) {
+                    let reader = new FileReader();
+                    reader.onload = function(evt) {
+                        nuevoChisme.media = evt.target.result;
+                        chismes.push(nuevoChisme);
+                        localStorage.setItem("chismes", JSON.stringify(chismes));
+                        mostrarChismes();
+                    };
+                    reader.readAsDataURL(archivo);
+                } else {
+                    chismes.push(nuevoChisme);
+                    localStorage.setItem("chismes", JSON.stringify(chismes));
+                    mostrarChismes();
+                }
+
+                document.getElementById("textoChisme").value = "";
+                document.getElementById("mediaChisme").value = "";
+            }
+        });
+
+        mostrarChismes();
+    </script>
+</body>
+</html>
